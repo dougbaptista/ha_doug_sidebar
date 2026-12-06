@@ -16,7 +16,7 @@ Feito pelo canal **[Doug Smart Home](https://www.youtube.com/@dougsmarthome)**.
 - **Painéis à sua escolha:** marque, desmarque e mude a ordem de todos os painéis do Home Assistant.
 - **Telas dos seus painéis:** escolha numa lista qualquer tela (aba) dos seus dashboards, como a de Natal ou a de Música.
 - **Atalho manual:** nome, endereço e ícone (com busca pelo nome).
-- Lembra a configuração em cada aparelho (fica no navegador).
+- **Cada usuário do Home Assistant tem a sua gaveta:** a configuração fica guardada no perfil do usuário (vale em todos os aparelhos dele) e não aparece para os outros usuários.
 
 ## Instalação
 
@@ -44,8 +44,8 @@ Feito pelo canal **[Doug Smart Home](https://www.youtube.com/@dougsmarthome)**.
 
 A configurable edge drawer for Home Assistant dashboards: open on click or hover, auto-hide timer, choose and
 order your panels, add any dashboard view as a shortcut, with an icon picker. Install through HACS as a
-*Dashboard/Plugin* repository and add the resource as a JavaScript module. Settings are stored per device
-in `localStorage`.
+*Dashboard/Plugin* repository and add the resource as a JavaScript module. Settings are stored per Home Assistant
+user (in the user profile), so every user has their own drawer.
 
 ## Licença
 

@@ -10,11 +10,22 @@ const PADRAO = { abrir: "clique", ocultar: 5, lado: "esquerda", itens: null, ext
 // itens: lista de {id, visivel} na ordem escolhida (null = todos os painéis do HA, na ordem dele).
 // extras: atalhos manuais {id, titulo, caminho, icone}.
 
-const ler = () => {
-  try { return { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch { return { ...PADRAO }; }
-};
-const gravar = (c) => localStorage.setItem(CHAVE, JSON.stringify(c));
+// A configuração é de cada usuário do Home Assistant: fica guardada no perfil dele (vale em todos os aparelhos dele)
+// e em cache no navegador. Um usuário não enxerga nem altera a gaveta do outro.
 const hass = () => document.querySelector("home-assistant")?.hass;
+const CHAVE_HA = "doug_sidebar";
+const chaveLocal = () => `${CHAVE}-${hass()?.user?.id || "anonimo"}`;
+const ler = () => {
+  try {
+    let bruto = localStorage.getItem(chaveLocal());
+    if (!bruto && localStorage.getItem(CHAVE)) { bruto = localStorage.getItem(CHAVE); localStorage.removeItem(CHAVE); } // adota a gaveta antiga (por aparelho) uma única vez
+    return { ...PADRAO, ...JSON.parse(bruto || "{}") };
+  } catch { return { ...PADRAO }; }
+};
+const gravar = (c) => {
+  localStorage.setItem(chaveLocal(), JSON.stringify(c));
+  hass()?.callWS({ type: "frontend/set_user_data", key: CHAVE_HA, value: c }).catch(() => {});
+};
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const CSS = `
@@ -89,7 +100,15 @@ class DougSidebar extends HTMLElement {
     this.desenhar();
   }
   // Atributos (style) só podem ser mexidos depois que o elemento entra na página, nunca no constructor.
+  async carregarDoPerfil() {
+    try {
+      const r = await hass().callWS({ type: "frontend/get_user_data", key: CHAVE_HA });
+      if (r?.value) { this.cfg = { ...PADRAO, ...r.value }; localStorage.setItem(chaveLocal(), JSON.stringify(this.cfg)); this.desenhar(); }
+      else gravar(this.cfg); // primeira vez deste usuário: guarda o que já está em uso
+    } catch (e) {}
+  }
   connectedCallback() {
+    this.carregarDoPerfil();
     this.medirNativa();
     clearInterval(this.medidor);
     this.medidor = setInterval(() => this.medirNativa(), 700);
