@@ -2,7 +2,7 @@
 // - Abre por clique ou ao passar o mouse; fecha sozinha depois de N segundos (ou nunca).
 // - Mostra os painéis que você escolher (ordem e atalhos extras ficam salvos neste aparelho).
 // - Convive com a barra lateral nativa: nada dela é escondido.
-// Instalar: pelo HACS (Painel) ou copiar para /config/www/ e registrar em Recursos: /local/doug-sidebar.js (módulo).
+// Instalar: copiar para /config/www/ e registrar em lovelace > resources: /local/doug-sidebar.js?v=1 (module).
 // Configuração: engrenagem dentro da gaveta. Fica no localStorage ("doug-sidebar"), por aparelho.
 
 const CHAVE = "doug-sidebar";
@@ -218,6 +218,7 @@ class DougSidebar extends HTMLElement {
 
   // ---- desenho
   desenhar() {
+    const rolagem = this.sr?.querySelector(".cfg")?.scrollTop || 0;
     const esq = this.cfg.lado !== "direita";
     const atualPath = location.pathname;
     const lista = this.paineis();
@@ -258,6 +259,7 @@ class DougSidebar extends HTMLElement {
         ${this.modoCfg ? cfg : `<div class="lista">${itens}</div>`}
       </div></div>`;
     const pk = this.sr.querySelector("ha-icon-picker"); if (pk) pk.hass = hass();
+    const cf = this.sr.querySelector(".cfg"); if (cf && rolagem) cf.scrollTop = rolagem;
   }
 }
 
