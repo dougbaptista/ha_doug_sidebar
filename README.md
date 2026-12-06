@@ -20,12 +20,15 @@ Feito pelo canal **[Doug Smart Home](https://www.youtube.com/@dougsmarthome)**.
 
 ## Instalação
 
-### Pelo HACS (recomendado)
+### Pelo Marketplace / HACS (recomendado)
 
-1. No HACS, abra **Painel** (ou *Frontend*), procure **Doug Sidebar** e baixe.
-2. Se o HACS não registrar o recurso sozinho, vá em **Configurações → Painéis → ⋮ → Recursos** e adicione
-   `/hacsfiles/ha_doug_sidebar/doug-sidebar.js` como **Módulo JavaScript**.
-3. Recarregue a página com **Ctrl+F5**.
+1. No Home Assistant: **Configurações → Marketplace**.
+2. Clique em **Adicionar a partir de link**, cole `https://github.com/dougbaptista/ha_doug_sidebar` e clique em **Adicionar**.
+3. Procure **Doug Sidebar**, abra e clique em **Instalar** (confirme na janela).
+4. Confira o recurso: **Configurações → Dashboards → ⋮ → Recursos**. O Marketplace costuma adicionar sozinho. Se o seu painel é gerenciado em **YAML** (ou a lista não mostrar o item), adicione `/local/community/ha_doug_sidebar/doug-sidebar.js` como **Módulo JavaScript** (em YAML: `lovelace: resources:` com `type: module`).
+5. Recarregue a página com **Ctrl+F5**.
+
+Se a gaveta já estiver no catálogo oficial, basta procurar **Doug Sidebar** no Marketplace no passo 2 e pular a parte do link.
 
 ### Manual
 
