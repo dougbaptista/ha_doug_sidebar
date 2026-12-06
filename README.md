@@ -1,0 +1,52 @@
+# Doug Sidebar — gaveta extra para o Home Assistant
+
+Uma **gaveta de atalhos na borda da tela**, em todos os painéis, que convive com a barra lateral nativa
+(nada dela é escondido). Você escolhe como abre, quando fecha e o que aparece nela.
+
+Feito pelo canal **[Doug Smart Home](https://www.youtube.com/@dougsmarthome)**.
+
+![A gaveta de atalhos](https://raw.githubusercontent.com/dougbaptista/ha_doug_sidebar/main/images/gaveta.png)
+![Configurando a gaveta](https://raw.githubusercontent.com/dougbaptista/ha_doug_sidebar/main/images/configurar.png)
+
+## O que faz
+
+- **Abre por clique** na aba da borda ou **ao passar o mouse**.
+- **Fecha sozinha** depois de N segundos (0 = só fecha ao clicar fora ou apertar Esc).
+- **Lado da tela:** esquerda ou direita.
+- **Painéis à sua escolha:** marque, desmarque e mude a ordem de todos os painéis do Home Assistant.
+- **Telas dos seus painéis:** escolha numa lista qualquer tela (aba) dos seus dashboards, como a de Natal ou a de Música.
+- **Atalho manual:** nome, endereço e ícone (com busca pelo nome).
+- Lembra a configuração em cada aparelho (fica no navegador).
+
+## Instalação
+
+### Pelo HACS (recomendado)
+
+1. No HACS, abra **Painel** (ou *Frontend*), procure **Doug Sidebar** e baixe.
+2. Se o HACS não registrar o recurso sozinho, vá em **Configurações → Painéis → ⋮ → Recursos** e adicione
+   `/hacsfiles/ha_doug_sidebar/doug-sidebar.js` como **Módulo JavaScript**.
+3. Recarregue a página com **Ctrl+F5**.
+
+### Manual
+
+1. Copie `dist/doug-sidebar.js` para `/config/www/`.
+2. Adicione o recurso `/local/doug-sidebar.js` como **Módulo JavaScript** (em Recursos, ou em `lovelace: resources:` no YAML).
+3. Recarregue com **Ctrl+F5**. Ao editar o arquivo depois, mude o final do endereço (`?v=2`) para o navegador baixar de novo.
+
+## Como usar
+
+1. Passe o mouse na borda da tela e clique na abinha colorida.
+2. Clique na **engrenagem** para configurar.
+3. Para um atalho para uma tela que já existe, use **Adicionar uma tela existente**.
+4. Para esconder as abas do topo de uma tela (já que ela vai ficar na gaveta), no YAML da view coloque `visible: false`.
+
+## English
+
+A configurable edge drawer for Home Assistant dashboards: open on click or hover, auto-hide timer, choose and
+order your panels, add any dashboard view as a shortcut, with an icon picker. Install through HACS as a
+*Dashboard/Plugin* repository and add the resource as a JavaScript module. Settings are stored per device
+in `localStorage`.
+
+## Licença
+
+MIT.
