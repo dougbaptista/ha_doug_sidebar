@@ -6,8 +6,9 @@
 // Configuração: engrenagem dentro da gaveta. Fica no localStorage ("doug-sidebar"), por aparelho.
 
 const CHAVE = "doug-sidebar";
-const PADRAO = { abrir: "clique", ocultar: 5, lado: "esquerda", itens: null, extras: [] };
-// itens: lista de {id, visivel} na ordem escolhida (null = todos os painéis do HA, na ordem dele).
+const PADRAO = { abrir: "clique", ocultar: 5, lado: "esquerda", itens: null, extras: [], secoes: [] };
+// itens: lista de {id, visivel, secao} na ordem escolhida (null = todos os painéis do HA, na ordem dele).
+// secoes: grupos de atalhos estilo Slack: {id, titulo, fechada}. secao "" = sem seção (aparece no topo).
 // extras: atalhos manuais {id, titulo, caminho, icone}.
 
 // A configuração é de cada usuário do Home Assistant: fica guardada no perfil dele (vale em todos os aparelhos dele)
@@ -58,6 +59,18 @@ const CSS = `
 .item.atual { background: color-mix(in srgb, var(--primary-color, #03a9f4) 18%, transparent); color: var(--primary-color, #03a9f4); font-weight: 600; }
 .item ha-icon { --mdc-icon-size: 22px; flex: none; }
 .vazio { padding: 20px; opacity: .7; font-size: 14px; }
+.sec { display: flex; align-items: center; gap: 4px; margin: 10px 2px 2px; padding: 6px 8px; border-radius: 8px; cursor: pointer; user-select: none;
+  font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.sec:hover { background: var(--secondary-background-color, rgba(128,128,128,.15)); opacity: 1; }
+.sec ha-icon { --mdc-icon-size: 18px; flex: none; transition: transform .15s; }
+.sec.fechada ha-icon { transform: rotate(-90deg); }
+.sec span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sec .cont { flex: none; font-size: 11px; font-weight: 600; opacity: .7; }
+.sec.atual { color: var(--primary-color, #03a9f4); opacity: 1; }
+.secoes-cfg .linha { opacity: 1; }
+.secoes-cfg input[type=text] { flex: 1; min-width: 0; }
+.linha { flex-wrap: wrap; }
+.linha select { order: 9; flex: 1 1 100%; margin: 0 0 2px 44px; font-size: 12px; padding: 3px 6px; }
 /* configuração */
 .cfg { padding: 8px 14px 18px; overflow-y: auto; flex: 1; font-size: 14px; }
 .cfg h3 { margin: 16px 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; opacity: .65; }
@@ -129,11 +142,11 @@ class DougSidebar extends HTMLElement {
     const base = todos.map((p) => ({ id: p.url_path, titulo: h.localize?.(`panel.${p.title}`) || p.title, caminho: `/${p.url_path}`, icone: p.icon, extra: false }));
     const extras = (this.cfg.extras || []).map((x) => ({ id: x.id, titulo: x.titulo, caminho: x.caminho, icone: x.icone || "mdi:link-variant", extra: true }));
     const tudo = [...base, ...extras];
-    if (!this.cfg.itens) return tudo.map((p) => ({ ...p, visivel: true }));
+    if (!this.cfg.itens) return tudo.map((p) => ({ ...p, visivel: true, secao: "" }));
     const mapa = new Map(tudo.map((p) => [p.id, p]));
-    const ordem = this.cfg.itens.filter((i) => mapa.has(i.id)).map((i) => ({ ...mapa.get(i.id), visivel: i.visivel }));
+    const ordem = this.cfg.itens.filter((i) => mapa.has(i.id)).map((i) => ({ ...mapa.get(i.id), visivel: i.visivel, secao: i.secao || "" }));
     const jaTem = new Set(ordem.map((p) => p.id));
-    return [...ordem, ...tudo.filter((p) => !jaTem.has(p.id)).map((p) => ({ ...p, visivel: true }))];
+    return [...ordem, ...tudo.filter((p) => !jaTem.has(p.id)).map((p) => ({ ...p, visivel: true, secao: "" }))];
   }
   async carregarPicker() {
     if (customElements.get("ha-icon-picker")) return;
@@ -164,7 +177,7 @@ class DougSidebar extends HTMLElement {
       }
     } finally { this.views = out; this.carregando = false; if (this.modoCfg) this.desenhar(); }
   }
-  salvarItens(lista) { this.cfg.itens = lista.map((p) => ({ id: p.id, visivel: p.visivel })); gravar(this.cfg); }
+  salvarItens(lista) { this.cfg.itens = lista.map((p) => ({ id: p.id, visivel: p.visivel, secao: p.secao || "" })); gravar(this.cfg); }
 
   // ---- abrir/fechar
   abrir() { this.aberta = true; this.modoCfg = false; this.desenhar(); this.armar(); }
@@ -213,6 +226,27 @@ class DougSidebar extends HTMLElement {
       this.cfg.extras = [...(this.cfg.extras || []), { id: `extra-${Date.now()}`, titulo: t, caminho, icone: ic || "mdi:link-variant" }];
       gravar(this.cfg); this.desenhar(); return;
     }
+    if (a === "alt-sec") {
+      this.cfg.secoes = (this.cfg.secoes || []).map((x) => (x.id === id ? { ...x, fechada: !x.fechada } : x));
+      gravar(this.cfg); this.desenhar(); this.armar(); return;
+    }
+    if (a === "nova-secao") {
+      const campo = this.sr.querySelector("#nova-secao"), t = (campo?.value || "").trim();
+      if (!t) return;
+      this.cfg.secoes = [...(this.cfg.secoes || []), { id: `sec-${Date.now()}`, titulo: t, fechada: false }];
+      gravar(this.cfg); this.desenhar(); return;
+    }
+    if (a === "sec-sobe" || a === "sec-desce") {
+      const l = [...(this.cfg.secoes || [])]; const i = l.findIndex((x) => x.id === id); const j = a === "sec-sobe" ? i - 1 : i + 1;
+      if (i >= 0 && j >= 0 && j < l.length) { [l[i], l[j]] = [l[j], l[i]]; this.cfg.secoes = l; gravar(this.cfg); this.desenhar(); }
+      return;
+    }
+    if (a === "sec-remover") {
+      // os atalhos da seção apagada voltam para o topo, sem seção
+      this.cfg.secoes = (this.cfg.secoes || []).filter((x) => x.id !== id);
+      if (this.cfg.itens) this.cfg.itens = this.cfg.itens.map((x) => (x.secao === id ? { ...x, secao: "" } : x));
+      gravar(this.cfg); this.desenhar(); return;
+    }
     if (a === "restaurar") { this.cfg = { ...PADRAO }; gravar(this.cfg); this.desenhar(); }
   }
   muda(e) {
@@ -220,6 +254,12 @@ class DougSidebar extends HTMLElement {
     if (t.dataset.cfg === "abrir") this.cfg.abrir = t.value;
     else if (t.dataset.cfg === "ocultar") this.cfg.ocultar = Math.max(0, Number(t.value) || 0);
     else if (t.dataset.cfg === "lado") this.cfg.lado = t.value;
+    else if (t.dataset.secnome !== undefined) {
+      const nome = t.value.trim();
+      if (!nome) { this.desenhar(); return; }
+      this.cfg.secoes = (this.cfg.secoes || []).map((x) => (x.id === t.dataset.secnome ? { ...x, titulo: nome } : x));
+    }
+    else if (t.dataset.secde !== undefined) { const l = this.paineis(); const p = l.find((x) => x.id === t.dataset.secde); if (p) { p.secao = t.value; this.salvarItens(l); this.desenhar(); } return; }
     else if (t.dataset.vis) { const l = this.paineis(); const p = l.find((x) => x.id === t.dataset.vis); if (p) { p.visivel = t.checked; this.salvarItens(l); } return; }
     else return;
     gravar(this.cfg); this.desenhar();
@@ -241,10 +281,23 @@ class DougSidebar extends HTMLElement {
     const esq = this.cfg.lado !== "direita";
     const atualPath = location.pathname;
     const lista = this.paineis();
-    const itens = lista.filter((p) => p.visivel).map((p) => {
+    const secoes = this.cfg.secoes || [];
+    const idsSecao = new Set(secoes.map((x) => x.id));
+    const linkItem = (p) => {
       const atual = atualPath === p.caminho || atualPath.startsWith(p.caminho + "/");
-      return `<a class="item ${atual ? "atual" : ""}" data-acao="ir" data-id="${esc(p.id)}"><ha-icon icon="${esc(p.icone)}"></ha-icon><span>${esc(p.titulo)}</span></a>`;
-    }).join("") || `<div class="vazio">Nenhum painel escolhido. Toque na engrenagem para escolher.</div>`;
+      return { atual, html: `<a class="item ${atual ? "atual" : ""}" data-acao="ir" data-id="${esc(p.id)}"><ha-icon icon="${esc(p.icone)}"></ha-icon><span>${esc(p.titulo)}</span></a>` };
+    };
+    const visiveis = lista.filter((p) => p.visivel);
+    // sem seção (ou seção que não existe mais) no topo; depois cada seção, recolhível, na ordem escolhida
+    const soltos = visiveis.filter((p) => !idsSecao.has(p.secao)).map(linkItem).map((x) => x.html).join("");
+    const blocos = secoes.map((sc) => {
+      const dela = visiveis.filter((p) => p.secao === sc.id).map(linkItem);
+      if (!dela.length) return "";
+      const temAtual = dela.some((x) => x.atual);
+      return `<div class="sec ${sc.fechada ? "fechada" : ""} ${sc.fechada && temAtual ? "atual" : ""}" data-acao="alt-sec" data-id="${esc(sc.id)}"><ha-icon icon="mdi:chevron-down"></ha-icon><span>${esc(sc.titulo)}</span><span class="cont">${dela.length}</span></div>${sc.fechada ? "" : dela.map((x) => x.html).join("")}`;
+    }).join("");
+    const itens = (soltos + blocos) || `<div class="vazio">Nenhum painel escolhido. Toque na engrenagem para escolher.</div>`;
+    const opcoesSecao = (atual) => `<option value="">Sem seção</option>${secoes.map((x) => `<option value="${esc(x.id)}" ${x.id === atual ? "selected" : ""}>${esc(x.titulo)}</option>`).join("")}`;
     const cfg = !this.modoCfg ? "" : `
       <div class="cfg">
         <h3>Como abrir</h3>
@@ -255,8 +308,15 @@ class DougSidebar extends HTMLElement {
         <div class="dica">0 = nunca fechar sozinha (clique fora ou Esc).</div>
         <h3>Lado da tela</h3>
         <label><select data-cfg="lado"><option value="esquerda" ${esq ? "selected" : ""}>Esquerda</option><option value="direita" ${!esq ? "selected" : ""}>Direita</option></select></label>
+        <h3>Seções (grupos de atalhos)</h3>
+        <div class="secoes-cfg">${secoes.map((x, i) => `<div class="linha"><input type="text" data-secnome="${esc(x.id)}" value="${esc(x.titulo)}">
+          <button class="mini" data-acao="sec-sobe" data-id="${esc(x.id)}" ${i === 0 ? "disabled" : ""}>▲</button><button class="mini" data-acao="sec-desce" data-id="${esc(x.id)}" ${i === secoes.length - 1 ? "disabled" : ""}>▼</button>
+          <button class="mini" data-acao="sec-remover" data-id="${esc(x.id)}" title="Apagar a seção (os atalhos ficam no topo)">✕</button></div>`).join("")}</div>
+        <div class="add" style="grid-template-columns:1fr auto"><input type="text" id="nova-secao" placeholder="Nova seção (ex.: Casa, Energia)"><button class="btn" style="margin-top:0" data-acao="nova-secao">Criar</button></div>
+        <div class="dica">Depois escolha a seção de cada atalho na lista abaixo. Toque no título da seção na gaveta para recolher.</div>
         <h3>Painéis na gaveta</h3>
         ${lista.map((p, i) => `<div class="linha${p.visivel ? " on" : ""}"><input type="checkbox" data-vis="${esc(p.id)}" ${p.visivel ? "checked" : ""}><ha-icon icon="${esc(p.icone)}" style="--mdc-icon-size:18px"></ha-icon><span>${esc(p.titulo)}</span>
+          ${secoes.length && p.visivel ? `<select data-secde="${esc(p.id)}" title="Seção">${opcoesSecao(idsSecao.has(p.secao) ? p.secao : "")}</select>` : ""}
           <button class="mini" data-acao="sobe" data-id="${esc(p.id)}" ${i === 0 ? "disabled" : ""}>▲</button><button class="mini" data-acao="desce" data-id="${esc(p.id)}" ${i === lista.length - 1 ? "disabled" : ""}>▼</button>
           ${p.extra ? `<button class="mini" data-acao="remover" data-id="${esc(p.id)}">✕</button>` : ""}</div>`).join("")}
         <h3>Adicionar uma tela existente</h3>
