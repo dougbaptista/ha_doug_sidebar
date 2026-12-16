@@ -17,6 +17,9 @@ Feito pelo canal **[Doug Smart Home](https://www.youtube.com/@dougsmarthome)**.
 - **Painéis à sua escolha:** marque, desmarque e mude a ordem de todos os painéis do Home Assistant.
 - **Telas dos seus painéis:** escolha numa lista qualquer tela (aba) dos seus dashboards, como a de Natal ou a de Música.
 - **Atalho manual:** nome, endereço e ícone (com busca pelo nome).
+- **Configuração em tela cheia, em 4 passos:** Atalhos, Seções, Organizar e Comportamento, com prévia ao vivo da gaveta. Tudo em ordem alfabética, com busca e filtros (menu padrão, Configurações, dashboards e telas, personalizados). A tela tem endereço próprio (`#gaveta-...`): atualizar a página não tira você dela.
+- **Avisa o que está repetido:** etiqueta "No menu lateral" nos atalhos que já existem na barra da esquerda (com o botão **Tirar os repetidos**) e "Na barra do topo" nas telas que também aparecem como aba no dashboard.
+- **Botão para abrir a página** de cada atalho, para conferir antes de escolher.
 - **Cada usuário do Home Assistant tem a sua gaveta:** a configuração fica guardada no perfil do usuário (vale em todos os aparelhos dele) e não aparece para os outros usuários.
 
 ## Instalação
@@ -40,10 +43,11 @@ Se a gaveta já estiver no catálogo oficial, basta procurar **Doug Sidebar** no
 ## Como usar
 
 1. Passe o mouse na borda da tela e clique na abinha colorida.
-2. Clique na **engrenagem** para configurar.
-3. Para um atalho para uma tela que já existe, use **Adicionar uma tela existente**.
-4. Para organizar em grupos, na engrenagem crie **Seções** e escolha a seção de cada atalho na lista. Na gaveta, toque no título da seção para recolher.
-5. Para esconder as abas do topo de uma tela (já que ela vai ficar na gaveta), no YAML da view coloque `visible: false`.
+2. Clique na **engrenagem**: abre a configuração em tela cheia.
+3. **Atalhos:** ligue o interruptor do que quer na gaveta. Atalhos com a etiqueta "No menu lateral" já existem na barra da esquerda; use **Tirar os repetidos**.
+4. **Seções:** crie grupos (Casa, Segurança...). **Organizar:** escolha a seção e a ordem de cada atalho (ou **Ordenar de A a Z**).
+5. **Comportamento:** abrir por clique ou mouse, tempo para fechar sozinha e lado da tela.
+6. Para tirar a aba do topo de uma tela que vai ficar só na gaveta, no YAML da view coloque `visible: false`.
 
 ## English
 
